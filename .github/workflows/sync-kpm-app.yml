@@ -1,0 +1,44 @@
+name: Sync website to KPM app
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - index.html
+      - .github/workflows/sync-kpm-app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source website
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Checkout KPM app repository
+        uses: actions/checkout@v4
+        with:
+          repository: kpmprivatelimited/kpm-app
+          ref: main
+          token: ${{ secrets.KPM_SYNC_TOKEN }}
+          path: target
+
+      - name: Copy website into app repository
+        run: |
+          cp source/index.html target/index.html
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- index.html; then
+            echo "No website changes to sync."
+            exit 0
+          fi
+          git add index.html
+          git commit -m "Sync website from kpm-private-limited"
+          git push origin main
